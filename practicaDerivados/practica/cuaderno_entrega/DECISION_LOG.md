@@ -83,11 +83,11 @@ Un valor mayor de M indica una reducción mayor del error anual frente al baseli
 
 ## D-004 — Investigar S2: bandas de rebalanceo
 
-**Estado:** En experimentación.
+**Estado:** Experimental validada; pendiente de pruebas de robustez.
 
-**Decisión propuesta:** Mantener el cálculo de delta de S1, pero operar únicamente cuando la diferencia entre la posición objetivo y la posición actual supere un umbral.
+**Decisión:** Mantener el cálculo de delta de S1, pero operar únicamente cuando la diferencia entre la posición objetivo y la posición actual supere el umbral definido en cada variante.
 
-**Variantes iniciales:**
+**Variantes evaluadas:**
 - S2-02: banda relativa del 2 %.
 - S2-05: banda relativa del 5 %.
 - S2-10: banda relativa del 10 %.
@@ -95,9 +95,43 @@ Un valor mayor de M indica una reducción mayor del error anual frente al baseli
 
 **Hipótesis:** Reducir el turnover y los costes de transacción sin perder demasiada efectividad de cobertura.
 
-**Criterios de comparación:** Error anual, M, desviación diaria, P&L final, drawdown, costes y frecuencia/volumen de rebalanceo. La selección no se hará exclusivamente por el P&L.
+**Resultados observados:**
 
-**Resultado:** Pendiente de ejecución y comparación.
+| Métrica | Baseline BS | S1 Market-IV | S2 2 % | S2 5 % | S2 10 % |
+|---|---:|---:|---:|---:|---:|
+| Error anual ($) | 404.363 | 381.638 | 379.719 | 382.325 | 374.322 |
+| Std diario ($) | 24.265 | 22.798 | 22.805 | 23.138 | 22.833 |
+| P&L final ($) | -263.297 | -106.457 | -110.713 | -77.984 | -67.272 |
+| Max Drawdown ($) | -605.555 | -482.827 | -479.957 | -419.659 | -418.781 |
+| Costes ($) | 37.638 | 38.756 | 34.771 | 29.505 | 23.299 |
+| M | 0,0000 | 0,5620 | 0,6095 | 0,5450 | 0,7429 |
+
+**Conclusión provisional:** S2-10 presenta el menor error anual, el mayor M y los menores costes entre las variantes evaluadas. S2-05 presenta menor drawdown y mejor P&L que S2-10, por lo que la elección depende del objetivo prioritario. Estos resultados son exploratorios y no constituyen una validación independiente: las variantes se evaluaron sobre el periodo completo utilizado hasta ahora.
+
+**Evidencia:** reports/experiments/S2_band_02_run.ipynb, S2_band_05_run.ipynb, S2_band_10_run.ipynb y reports/experiment_results.csv.
+
+## D-005 — Validación temporal y prevención de data leakage
+
+**Estado:** Propuesta metodológica; pendiente de implementación.
+
+**Decisión propuesta:** No utilizar una partición aleatoria simple de filas para evaluar las estrategias. La validación debe respetar el orden cronológico de los datos y simular la información que habría estado disponible en cada fecha.
+
+**Motivación:** Las observaciones financieras tienen dependencia temporal. Mezclar aleatoriamente fechas puede introducir información futura en el diseño o evaluación y producir estimaciones demasiado optimistas.
+
+**Diseño propuesto:**
+1. Mantener el periodo de desarrollo para diseñar las estrategias y fijar sus parámetros.
+2. Aplicar validación temporal walk-forward con varias ventanas sucesivas: en cada iteración, calibrar o seleccionar exclusivamente con datos anteriores y evaluar en el bloque cronológico inmediatamente posterior.
+3. Congelar antes de cada bloque de evaluación las reglas, bandas y parámetros que se van a probar. No reajustarlos mirando los resultados de ese bloque.
+4. Comparar todas las estrategias en las mismas fechas y bajo el mismo motor, costes y reglas de ejecución.
+5. Informar el número de sesiones, fechas inicial/final y cobertura de observaciones de cada ventana. No dividir filas de contratos de forma independiente si pertenecen a la misma fecha o cartera.
+6. Si se dispone de datos suficientes y no contaminados, reservar además un bloque cronológico final del orden del 20–25 % de las sesiones como prueba fuera de muestra. El tamaño definitivo dependerá de que el bloque contenga observaciones suficientes y representativas; no se debe forzar un porcentaje si deja una muestra demasiado pequeña.
+
+**Limitación de la investigación actual:** S1 y las variantes S2 ya se ejecutaron y compararon sobre el periodo completo disponible. Como los resultados agregados ya se han observado y han influido en la selección de hipótesis, no se puede presentar retrospectivamente el último 20–25 % de ese mismo periodo como un holdout completamente intacto. Un walk-forward sobre estos datos aportará evidencia de estabilidad temporal, pero debe etiquetarse como validación interna/robustez, no como prueba independiente definitiva.
+
+**Criterios de evaluación:** Error anual y M como métricas principales; desviación diaria, costes, turnover, P&L y drawdown como métricas complementarias. También se revisará la estabilidad de resultados entre ventanas, no solo el promedio agregado.
+
+**Conclusión esperada:** Seleccionar una estrategia solo si su mejora de cobertura es razonablemente consistente entre ventanas y no depende de un único tramo de mercado. La confirmación final fuera de muestra requerirá datos independientes o posteriores que no hayan intervenido en el diseño ni en la selección.
+
 
 ## Política de investigación
 
