@@ -7,8 +7,8 @@ Este directorio contiene los artefactos de investigación y entrega, separados d
 - [x] Guía maestra y plan de trabajo.
 - [x] Notebook 01: auditoría descriptiva de datos.
 - [ ] Notebook 00: control de ejecución y bitácora.
-- [ ] Notebook 02: diagnóstico de cartera, MTM y Greeks.
-- [ ] Notebook 03: reproducción del baseline oficial.
+- [x] Notebook 02: diagnóstico de cartera, MTM y Greeks.
+- [ ] Notebook 03: reproducción del baseline oficial (pendiente de ejecución en el entorno local).
 - [ ] Notebook 04: investigación de estrategias.
 - [ ] Notebook 05: validación robusta y resultados finales.
 
@@ -24,3 +24,19 @@ El notebook lee los CSV desde `../datos/` y no los copia ni modifica. El noteboo
 ## Criterio de evidencia
 
 No se registrará un resultado como validado hasta que el código que lo genera, sus datos de entrada, parámetros y salida estén guardados y puedan reproducirse. La reproducción del baseline oficial sigue pendiente.
+
+
+## Baseline oficial: procedimiento de reproducción
+
+El baseline está definido en la celda oficial de evaluación del notebook original. Para obtener una ejecución reproducible sin sobrescribir el original:
+
+```bash
+cd practicaDerivados/practica
+python -m pip install -r requirements.txt
+jupyter nbconvert --to notebook --execute practica_delta_hedging.ipynb \
+  --output practica_delta_hedging_baseline_run.ipynb \
+  --output-dir /tmp/delta-hedging-baseline \
+  --ExecutePreprocessor.timeout=300
+```
+
+La función de alumno incluida por defecto en el notebook devuelve la posición actual (sin operar); por tanto, la tabla de evaluación permite leer las referencias **Sin cubrir** y **Baseline BS**. El resultado debe guardarse en la bitácora antes de cambiar la función de estrategia. El notebook original no debe guardarse con outputs ni modificarse.
