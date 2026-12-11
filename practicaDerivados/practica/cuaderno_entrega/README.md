@@ -40,3 +40,8 @@ jupyter nbconvert --to notebook --execute practica_delta_hedging.ipynb \
 ```
 
 Crea previamente el directorio de salida con `mkdir -p cuaderno_entrega/reports/baseline_execution`. La ejecución deja una copia con outputs dentro del cuaderno de entrega; el notebook fuente permanece intacto. La función de alumno incluida por defecto en el notebook devuelve la posición actual (sin operar); por tanto, la tabla de evaluación permite leer las referencias **Sin cubrir** y **Baseline BS**. El resultado debe guardarse en la bitácora antes de cambiar la función de estrategia. El notebook original no debe guardarse con outputs ni modificarse.
+
+
+## Versionado del proyecto
+
+Trabajaremos con dos hitos: **v0.1 — Research & Baseline** y **v1.0 — Final Delivery**. Los avances diarios se registrarán mediante commits descriptivos en la rama de investigación, sin crear versiones intermedias innecesarias.
