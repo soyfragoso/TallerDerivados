@@ -155,16 +155,14 @@ practicaDerivados/practica/
 
 Los notebooks de entrega leerán datos desde `../datos/`. No se copiarán archivos fuente mientras los derechos de redistribución estén pendientes.
 
-## 8. Versiones de trabajo
+## 8. Versionado simplificado
 
-- v0.1 entorno y estructura reproducible
-- v0.2 Data Intelligence
-- v0.3 diagnóstico y baseline
-- v0.4 estrategias candidatas
-- v0.5 estrategia validada
-- v1.0 entrega final
+Se utilizarán solo dos hitos de versión:
 
-Cada hito debe registrar pruebas, comandos, métricas, decisiones y limitaciones. Excluir credenciales, entornos virtuales, cachés y temporales.
+- **v0.1 — Research & Baseline:** entorno reproducible, auditoría de datos, Parte 1, baseline oficial ejecutado y estrategia candidata investigada.
+- **v1.0 — Final Delivery:** estrategia elegida y validada, cuaderno completo, pruebas, informe ejecutivo, presentación y paquete final reproducible.
+
+Los avances intermedios se agruparán en commits descriptivos dentro de la rama de investigación. No se crearán versiones numeradas para cada notebook o pequeño cambio. Cada hito debe registrar pruebas, comandos, métricas, decisiones y limitaciones. Excluir credenciales, entornos virtuales, cachés y temporales.
 
 ## 9. Presentación de 5 minutos
 
