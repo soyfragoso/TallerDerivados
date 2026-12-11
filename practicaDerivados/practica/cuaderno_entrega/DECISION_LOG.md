@@ -112,25 +112,33 @@ Un valor mayor de M indica una reducción mayor del error anual frente al baseli
 
 ## D-005 — Validación temporal y prevención de data leakage
 
-**Estado:** Propuesta metodológica; pendiente de implementación.
+**Estado:** Diseño metodológico acordado; pendiente de implementación y validación.
 
-**Decisión propuesta:** No utilizar una partición aleatoria simple de filas para evaluar las estrategias. La validación debe respetar el orden cronológico de los datos y simular la información que habría estado disponible en cada fecha.
+**Decisión:** No utilizar una partición aleatoria simple de filas. Se realizará una separación retrospectiva cronológica y se volverán a ejecutar desde cero el baseline y todas las estrategias congeladas, evaluando el tramo final por separado.
 
 **Motivación:** Las observaciones financieras tienen dependencia temporal. Mezclar aleatoriamente fechas puede introducir información futura en el diseño o evaluación y producir estimaciones demasiado optimistas.
 
-**Diseño propuesto:**
-1. Mantener el periodo de desarrollo para diseñar las estrategias y fijar sus parámetros.
-2. Aplicar validación temporal walk-forward con varias ventanas sucesivas: en cada iteración, calibrar o seleccionar exclusivamente con datos anteriores y evaluar en el bloque cronológico inmediatamente posterior.
-3. Congelar antes de cada bloque de evaluación las reglas, bandas y parámetros que se van a probar. No reajustarlos mirando los resultados de ese bloque.
-4. Comparar todas las estrategias en las mismas fechas y bajo el mismo motor, costes y reglas de ejecución.
-5. Informar el número de sesiones, fechas inicial/final y cobertura de observaciones de cada ventana. No dividir filas de contratos de forma independiente si pertenecen a la misma fecha o cartera.
-6. Si se dispone de datos suficientes y no contaminados, reservar además un bloque cronológico final del orden del 20–25 % de las sesiones como prueba fuera de muestra. El tamaño definitivo dependerá de que el bloque contenga observaciones suficientes y representativas; no se debe forzar un porcentaje si deja una muestra demasiado pequeña.
+**Partición inicial propuesta:**
+- 75 % inicial de las sesiones para desarrollo: aproximadamente 372 de las 496 fechas SPX disponibles.
+- 25 % final para validación temporal: aproximadamente 124 sesiones.
+- El corte se realizará por fechas únicas de sesión, nunca por filas individuales. Todas las barras intradía de una sesión y las observaciones asociadas se mantendrán en el mismo bloque.
+- El porcentaje se confirmará tras inspeccionar las fechas exactas, la continuidad de la cartera y la cobertura de opciones y tipos.
 
-**Limitación de la investigación actual:** S1 y las variantes S2 ya se ejecutaron y compararon sobre el periodo completo disponible. Como los resultados agregados ya se han observado y han influido en la selección de hipótesis, no se puede presentar retrospectivamente el último 20–25 % de ese mismo periodo como un holdout completamente intacto. Un walk-forward sobre estos datos aportará evidencia de estabilidad temporal, pero debe etiquetarse como validación interna/robustez, no como prueba independiente definitiva.
+**Protocolo de ejecución:**
+1. Congelar antes de consultar nuevos resultados las reglas y parámetros del baseline, S1 y S2-02/S2-05/S2-10. No seleccionar únicamente S2-10.
+2. Conservar los CSV originales sin alterarlos y no modificar las celdas protegidas del motor oficial.
+3. Ejecutar el backtest cronológicamente desde el primer día. El estado legítimo de la estrategia (por ejemplo, última IV válida conocida) podrá pasar del desarrollo a validación porque representa información histórica disponible en ese momento; no se permitirá inicializarlo con datos futuros.
+4. Calcular y presentar las métricas de desarrollo y validación por separado, con las mismas fechas para todas las estrategias, costes y reglas de ejecución.
+5. Documentar el número de sesiones, fecha de corte, rango temporal, datos ausentes y cualquier discontinuidad.
+6. No ajustar bandas ni reglas tras observar la validación. Cualquier ajuste posterior convierte ese bloque en desarrollo y exige una nueva prueba independiente.
 
-**Criterios de evaluación:** Error anual y M como métricas principales; desviación diaria, costes, turnover, P&L y drawdown como métricas complementarias. También se revisará la estabilidad de resultados entre ventanas, no solo el promedio agregado.
+**Limitación de independencia:** S1 y S2 ya se evaluaron previamente sobre el periodo completo y S2-10 destacó en los resultados agregados. Por ello, aunque volvamos a ejecutar todo desde cero y ocultemos las métricas de validación durante el desarrollo, no podemos borrar el conocimiento previo ni afirmar que el 25 % final sea un holdout completamente virgen. Lo etiquetaremos como validación retrospectiva temporal con riesgo de sesgo por selección previa. Para una afirmación confirmatoria se necesitarán datos nuevos o independientes.
 
-**Conclusión esperada:** Seleccionar una estrategia solo si su mejora de cobertura es razonablemente consistente entre ventanas y no depende de un único tramo de mercado. La confirmación final fuera de muestra requerirá datos independientes o posteriores que no hayan intervenido en el diseño ni en la selección.
+**Criterios de evaluación:** Error anual y M como métricas principales; desviación diaria, costes, turnover, P&L y drawdown como métricas complementarias. Se evaluará la estabilidad de la ventaja entre bloques, no solo el agregado.
+
+**Extensión posterior:** Si el tamaño muestral lo permite, aplicar walk-forward y block bootstrap sobre los errores diarios para estudiar estabilidad e incertidumbre, sin sustituir la evaluación cronológica.
+
+**Conclusión esperada:** Considerar una estrategia candidata solo si mejora el error de cobertura de forma consistente y sus costes y drawdown son aceptables. La validación retrospectiva será evidencia adicional, no prueba definitiva independiente.
 
 
 ## Política de investigación
