@@ -47,6 +47,14 @@ M = 10\max\left(0, 1 - \frac{Error_{alumno}}{Error_{baseline}}\right)
 
 No redefinir el error ni el tratamiento de costes del motor. El dataset oculto exige robustez y evita que optimicemos solo para el histórico visible.
 
+El motor oficial define además:
+
+\[
+Error_{anual}=Std_{diario}\sqrt{252}+Costes_{totales}\frac{252}{N}
+\]
+
+donde N es el número de observaciones diarias de P&L incluidas en el cálculo (el motor excluye la primera diferencia). El baseline del evaluador mantiene la posición actual durante barras intradía y, al cierre, devuelve el negativo del Delta de cartera calculado con IV fija del 18%. La métrica M se calcula con el error anual del alumno dividido por el error anual del baseline.
+
 ## 3. Datos y auditoría preliminar
 
 Archivos originales: `datos/cartera.csv`, `datos/opciones_diario.csv`, `datos/spx_horario.csv`, `datos/tbill_3m.csv`.
