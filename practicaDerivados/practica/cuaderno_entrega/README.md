@@ -39,4 +39,4 @@ jupyter nbconvert --to notebook --execute practica_delta_hedging.ipynb \
   --ExecutePreprocessor.timeout=300
 ```
 
-La función de alumno incluida por defecto en el notebook devuelve la posición actual (sin operar); por tanto, la tabla de evaluación permite leer las referencias **Sin cubrir** y **Baseline BS**. El resultado debe guardarse en la bitácora antes de cambiar la función de estrategia. El notebook original no debe guardarse con outputs ni modificarse.
+Crea previamente el directorio de salida con `mkdir -p cuaderno_entrega/reports/baseline_execution`. La ejecución deja una copia con outputs dentro del cuaderno de entrega; el notebook fuente permanece intacto. La función de alumno incluida por defecto en el notebook devuelve la posición actual (sin operar); por tanto, la tabla de evaluación permite leer las referencias **Sin cubrir** y **Baseline BS**. El resultado debe guardarse en la bitácora antes de cambiar la función de estrategia. El notebook original no debe guardarse con outputs ni modificarse.
