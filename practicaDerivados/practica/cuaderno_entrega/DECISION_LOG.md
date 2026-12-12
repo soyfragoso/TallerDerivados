@@ -181,3 +181,84 @@ Un valor mayor de M indica una reducción mayor del error anual frente al baseli
 **Limitaciones y riesgos:** Qué no podemos concluir todavía.
 
 **Evidencia:** Rutas a notebooks, tablas y gráficos.
+
+## D-006 — Data Intelligence: auditoría inicial
+
+**Estado:** PASS estructural / WARNING analítico  
+**Fecha de registro:** 2026-12-11
+
+Se completó una auditoría de solo lectura de los cuatro archivos originales.
+
+Hallazgos:
+- Los cuatro CSV no presentan valores ausentes ni duplicados completos.
+- SPX contiene 3.448 barras y 496 fechas; ocho fechas tienen cuatro barras y coinciden con festivos bursátiles estadounidenses identificados.
+- Los retornos intradía y entre sesiones muestran extremos distintos. El máximo intradía es +6,8254% el 2025-04-09 a las 14:00.
+- Opciones presenta 13 cotizaciones con bid cero y 206 observaciones con spread relativo superior al 10%. Destaca una call strike 5000 del 2024-02-12 con spread relativo aproximado de 194,14%.
+- La serie T-Bill permite consulta as-of para todas las fechas SPX; la antigüedad máxima observada es de tres días.
+- Hay cuatro posiciones activas al inicio de validación.
+- Cuatro posiciones vencen el 2025-12-19, un día después del último dato de mercado.
+
+**Decisiones:**
+1. No eliminar ni modificar observaciones en esta fase.
+2. Investigar los extremos de SPX y el calendario de las ocho fechas especiales.
+3. Evaluar el efecto de cotizaciones de opciones con bid cero y spreads amplios.
+4. Mantener el tratamiento T-Bill as-of sin look-ahead.
+5. Mantener las cuatro posiciones activas al inicio de validación.
+6. Tratar las cuatro posiciones con vencimiento posterior al último dato como exposición terminal censurada.
+
+El detalle cuantitativo y las tablas se encuentran en `research_v2/01_DATA_AUDIT.md`.
+
+Esta decisión no selecciona ninguna estrategia ni utiliza resultados de experimentos exploratorios anteriores.
+
+
+## D-007 — Revisión de extremos SPX y cotización de opciones
+
+**Estado: WARNING — revisión de procedencia pendiente.**
+
+1. SPX, 2025-04-09: retorno intradía de +6.8254% entre las barras de las 13:00 y 14:00 (5,033.84 a 5,377.42). La secuencia temporal es continua y no demuestra por sí sola un error. Se conserva el dato sin corrección ni exclusión. Pendiente verificar fuente, zona horaria y construcción de las barras.
+2. Opción call, strike 5000, vencimiento 2024-12-20, fecha 2024-02-12: bid 11.10, ask 746.50 y mid 378.80. El mid es coherente con el punto medio y con observaciones cercanas, pero el spread es extraordinario. Se conserva la observación original y se clasifica como cotización sospechosa; no se sustituye ningún precio.
+3. No se modifican los CSV originales ni la metodología del motor oficial.
+4. Antes de construir el motor de investigación se investigará la procedencia de ambas series y la naturaleza de las ocho fechas festivas con barras SPX.
+
+## D-008 — Descripción oficial y procedencia de los datos
+
+**Estado: WARNING — procedencia externa no identificada y calendario inconsistente.**
+
+La documentación del notebook oficial (celda Markdown 1) declara:
+
+- `spx_horario.csv`: barras horarias del S&P 500 durante la sesión regular NYSE, 10:00–16:00 ET.
+- `opciones_diario.csv`: precios reales de cierre diario (`bid`, `ask`, `mid`) de las opciones de la cartera.
+- `tbill_3m.csv`: tipo libre de riesgo diario T-Bill a tres meses, expresado como porcentaje anual.
+- `cartera.csv`: 20 posiciones en opciones SPX con vencimientos trimestrales y anuales.
+
+La documentación no identifica proveedor, fuente original, procedimiento de descarga ni licencia de uso.
+
+**Discrepancia:** las ocho fechas identificadas previamente como festivos bursátiles estadounidenses contienen cuatro barras SPX entre las 10:00 y las 13:00 ET. Esto contradice la descripción de barras de sesión regular NYSE. No se puede determinar todavía si se trata de datos sintéticos, una fuente distinta, un calendario incorrecto o un problema de construcción del archivo.
+
+**Decisiones:**
+1. Mantener intactos los CSV originales.
+2. No eliminar ni corregir las ocho fechas hasta aclarar su procedencia.
+3. No atribuir los datos a un proveedor sin evidencia documental.
+4. Mantener el salto intradía del 2025-04-09 y la cotización anómala de opciones como observaciones bajo revisión.
+5. Investigar la procedencia y el calendario antes de construir el motor de investigación definitivo.
+
+## D-009 — Contraste externo del calendario y del evento del 9 de abril
+
+**Estado: WARNING — inconsistencia de calendario confirmada; procedencia de barras pendiente.**
+
+Se contrastaron las ocho fechas con el calendario de negociación publicado por NYSE Group / ICE para 2024 y 2025.
+
+Resultado: las ocho fechas corresponden a cierres completos del mercado de acciones de NYSE. Las cuatro barras observadas entre las 10:00 y las 13:00 ET en cada una no son compatibles con una sesión regular de NYSE.
+
+Fuentes:
+- NYSE Group / ICE, calendario de festivos y cierres anticipados 2024–2026, publicado el 10-11-2023.
+- NYSE / ICE, calendario anual de negociación 2025.
+
+Respecto al 2025-04-09, Reuters documenta una subida diaria del S&P 500 del 9,52% asociada a la pausa arancelaria. Una presentación que cita FactSet también muestra un movimiento intradía extraordinario. Esto hace plausible el episodio, pero no valida la barra concreta de 13:00 a 14:00 del CSV.
+
+**Decisiones:**
+1. Mantener las ocho fechas en los datos originales y clasificarlas como discrepancia confirmada frente a la descripción de sesión regular.
+2. No utilizar esas barras como evidencia de sesiones regulares hasta determinar su procedencia y tratamiento correcto.
+3. Mantener el salto del 2025-04-09 sin corregir ni excluir.
+4. No afirmar que la fuente del CSV sea NYSE, FactSet, Reuters u otro proveedor.
+5. Investigar si las barras festivas proceden de una transformación, simulación o calendario incorrecto.
