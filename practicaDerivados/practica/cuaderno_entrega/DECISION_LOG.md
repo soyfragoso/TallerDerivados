@@ -1,8 +1,8 @@
 # Registro de decisiones — Delta Hedging Challenge
 
-**Proyecto:** TallerDerivados  
-**Rama de investigación:** `research/delta-hedging-workbook`  
-**Hitos:** v0.1 — Research & Baseline | v1.0 — Final Delivery  
+**Proyecto:** TallerDerivados
+**Rama de investigación:** `research/delta-hedging-workbook`
+**Hitos:** v0.1 — Research & Baseline | v1.0 — Final Delivery
 **Última actualización:** 2026-12-11
 
 ## Propósito
@@ -184,7 +184,7 @@ Un valor mayor de M indica una reducción mayor del error anual frente al baseli
 
 ## D-006 — Data Intelligence: auditoría inicial
 
-**Estado:** PASS estructural / WARNING analítico  
+**Estado:** PASS estructural / WARNING analítico
 **Fecha de registro:** 2026-12-11
 
 Se completó una auditoría de solo lectura de los cuatro archivos originales.
@@ -262,3 +262,359 @@ Respecto al 2025-04-09, Reuters documenta una subida diaria del S&P 500 del 9,52
 3. Mantener el salto del 2025-04-09 sin corregir ni excluir.
 4. No afirmar que la fuente del CSV sea NYSE, FactSet, Reuters u otro proveedor.
 5. Investigar si las barras festivas proceden de una transformación, simulación o calendario incorrecto.
+
+## D-010 — Congelar el baseline temporal de research_v2
+
+**Estado:** OK — referencia temporal reproducida y congelada.
+**Fecha:** 2026-12-12
+
+**Decisión:** Adoptar Baseline BS (diario, sigma=18%) como referencia temporal de research_v2, obtenido mediante una única ejecución continua del motor independiente instrumentado.
+
+**Desarrollo:** 2024-01-02 a 2025-06-24; 372 cierres, 371 cambios diarios y ancla EOD 2024-01-02.
+
+**Validación retrospectiva:** 2025-06-25 a 2025-12-18; 124 cierres, 124 cambios diarios y ancla EOD 2025-06-24.
+
+**Resultados de referencia:**
+
+| Métrica | Desarrollo | Validación |
+|---|---:|---:|
+| Error anual ($) | 425.563,3720 | 334.301,3221 |
+| Std diario ($) | 25.405,6295 | 20.436,3123 |
+| P&L final del tramo ($) | -338.358,5676 | 75.061,4767 |
+| Max Drawdown ($) | -605.554,9525 | -124.616,1551 |
+| Costes ($) | 32.773,8847 | 4.864,0091 |
+| Turnover ($) | 131.095.538,9559 | 19.456.036,2670 |
+
+**Conciliación:** los costes de ambos segmentos suman 37.637,8938 $, coincidiendo con el coste total de la ejecución completa.
+
+**Continuidad:** no se reiniciaron cartera de opciones, caja, posición SPX ni historial en la frontera temporal.
+
+**Evidencia:** snapshot del motor oficial, motor instrumentado, módulo `segment_metrics.py` y CSV de referencia en `research_v2`.
+
+**Limitaciones:** la validación es retrospectiva y no constituye un holdout completamente virgen. El usuario conoce resultados exploratorios previos; se reconoce ese posible sesgo. Los resultados exploratorios anteriores se conservan como historial, pero quedan excluidos de la selección de parámetros y de los resultados de research_v2. Las métricas de desarrollo y validación se compararán exclusivamente contra el baseline de su mismo periodo.
+
+## D-011 — Panel experimental basado en resultados temporales
+
+**Estado:** OK — diseño adoptado; ejecución de validación pendiente.
+**Fecha:** 2026-12-12
+
+**Decisión:** Utilizar exclusivamente los resultados de `research_v2/results/development/` y `research_v2/results/validation/` como fuente de datos para las comparaciones del panel experimental.
+
+**Implementación prevista:**
+- Leer por separado `baseline_metrics.csv` y `strategy_metrics.csv` en cada segmento.
+- Comparar cada estrategia con el baseline del mismo segmento.
+- Mostrar desarrollo y validación en tablas y gráficos separados.
+- Calcular M frente al error anual del baseline correspondiente.
+- No importar resultados exploratorios anteriores ni resultados de notebooks históricos.
+- No ejecutar estrategias ni seleccionar parámetros desde el panel.
+
+**Esquema de estrategias:** una fila por estrategia con las columnas `Estrategia`, `Error anual ($)`, `Std diario ($)`, `P&L final ($)`, `Max Drawdown ($)`, `Costes ($)` y `Turnover ($)`.
+
+**Limitación:** el panel es una herramienta de seguimiento y comparación; no demuestra robustez ni elimina el sesgo retrospectivo.
+
+## D-012 — Primera estrategia: cobertura diaria con banda de tolerancia
+
+**Estado:** OK — metodología aprobada; implementación pendiente.
+**Fecha:** 2026-12-12
+
+**Decisión:** La primera familia experimental utilizará exclusivamente rebalanceos al cierre diario, manteniendo la frecuencia de decisión del Baseline BS.
+
+**Hipótesis:** una banda de no-rebalanceo puede reducir costes y turnover sin deteriorar sustancialmente la eficacia de cobertura.
+
+**Variables:** bandas iniciales de 0, 10, 25, 50 y 100 unidades de posición SPX.
+
+**Elementos congelados:** motor instrumentado, valoración Black-Scholes, volatilidad del 18 %, cartera, datos, costes y fórmula oficial de evaluación.
+
+**Regla general:** en cada cierre se calculará la posición SPX objetivo. Si la diferencia absoluta entre posición objetivo y posición actual supera la banda, se rebalanceará; de lo contrario, se conservará la posición actual. No se tomarán decisiones intradía.
+
+**Selección:** parámetros seleccionados exclusivamente con resultados de desarrollo. La banda elegida quedará congelada antes de evaluar validación.
+
+**Control:** la banda cero deberá reproducir el Baseline BS diario. Cualquier discrepancia deberá investigarse antes de comparar bandas superiores.
+
+**Limitación:** las bandas se expresan en unidades de posición SPX, no en dólares de exposición.
+
+## D-013 — Selección y congelación de banda diaria
+
+**Estado:** OK — parámetro seleccionado para validación retrospectiva.
+
+Se compararon bandas de no-rebalanceo de 0, 10, 25, 50 y 100 contratos SPX durante el periodo de desarrollo (2024-01-02 a 2025-06-24).
+
+Criterio primario: minimizar el error anual definido por el protocolo.
+Criterios secundarios: costes, turnover, P&L y drawdown.
+
+Resultados:
+- Banda 0: error anual 425,563.37; costes 32,773.88.
+- Banda 10: error anual 425,189.45; costes 32,200.74.
+- Banda 25: error anual 424,297.35; costes 30,744.42.
+- Banda 50: error anual 425,373.84; costes 28,564.62.
+- Banda 100: error anual 422,998.62; costes 25,082.66.
+
+Se selecciona banda 100 por presentar el menor error anual entre las configuraciones evaluadas. La mejora frente a banda 0 es 0.6027%.
+
+La desviación diaria aumenta y el máximo drawdown empeora frente al baseline. La reducción del error anual está asociada principalmente al ahorro de costes, por lo que no se interpreta como una mejora general del riesgo.
+
+El parámetro queda congelado en 100 contratos SPX antes de ejecutar la validación retrospectiva. No se modificarán parámetros utilizando los resultados de validación.
+
+Artefacto:
+research_v2/results/development/daily_band_comparison.csv
+
+
+## D-014 — Congelación S1 + banda diaria de 50 contratos
+
+**Estado:** CONGELADA PARA VALIDACIÓN.
+
+**Fecha:** 2026-12-12.
+
+**Decisión:** seleccionar S1 (Delta calculada con IV observada,
+fallback del 18%) combinada con una banda diaria de 50 contratos.
+
+**Universo de selección:** exclusivamente desarrollo,
+2024-01-02 a 2025-06-24, 371 cambios diarios.
+
+**Resultados de desarrollo:**
+- Error anual: 400684.262672.
+- Desviación diaria: 24063.904095.
+- P&L final: -143499.561404.
+- Max Drawdown: -483402.328268.
+- Costes: 27503.507617.
+- Turnover: 110014030.466332.
+
+**Justificación:** presenta el menor error anual entre las
+configuraciones S1 evaluadas. Reduce costes y turnover respecto
+a S1 sin banda. La mejora no implica mayor P&L y la desviación
+diaria aumenta ligeramente.
+
+**Alternativas:** las bandas 0, 10 y 25 presentan mayor error.
+La banda 100 reduce costes adicionales, pero empeora el error
+anual y la desviación diaria.
+
+**Restricción:** los parámetros quedan congelados. No se
+ajustarán utilizando resultados de validación.
+
+**Siguiente paso:** evaluación temporal de validación
+2025-06-25 a 2025-12-18, con ancla 2025-06-24.
+
+
+## D-015 — Selección y congelación de S3-B adaptativa
+
+**Estado:** CONGELADA PARA VALIDACIÓN TEMPORAL RETROSPECTIVA.
+
+**Fecha:** 2026-12-12.
+
+**Decisión:** seleccionar S3-B como candidato principal de la familia
+de bandas adaptativas. Se conserva D-014 (S1 + banda fija 50) como
+alternativa de referencia.
+
+**Universo de selección:** exclusivamente desarrollo,
+2024-01-02 a 2025-06-24, 371 cambios diarios.
+
+**Señal de volatilidad:**
+- Volatilidad realizada: desviación estándar muestral de 20
+  rendimientos logarítmicos diarios, anualizada con raíz de 252.
+- Señal retrasada una sesión para evitar look-ahead.
+- Umbral inferior: 0.11175192.
+- Umbral superior: 0.14328935.
+- Umbrales calculados exclusivamente con desarrollo.
+
+**Parámetros congelados de S3-B:**
+- Régimen bajo: banda 100 contratos SPX.
+- Régimen medio: banda 50 contratos SPX.
+- Régimen alto: banda 0 contratos SPX.
+- Historial insuficiente: banda 0, equivalente al objetivo S1.
+
+**Resultados de desarrollo:**
+- Error anual: 399780.760231.
+- Desviación diaria: 23987.962573.
+- P&L final: -111151.933841.
+- Max Drawdown: -483514.929404.
+- Costes: 27948.165622.
+- Turnover: 111792662.488834.
+- M frente al baseline del periodo: 0.605847.
+
+**Comparación y justificación:** S3-B presenta el menor error anual
+entre las configuraciones S3 evaluadas y una mejora aproximada del
+0.99% frente a S1 sin banda. Frente a D-014, la reducción del error
+es pequeña (aproximadamente 0.225%). S3-B también presenta menor
+desviación diaria y mayor P&L que D-014, pero costes y turnover
+ligeramente superiores y un drawdown marginalmente más negativo.
+
+La selección prioriza el error de cobertura oficial. No implica
+superioridad universal en todas las métricas ni demuestra robustez.
+
+**Alternativa:** S3-A (bandas 50/50/0), no seleccionada.
+
+**Restricción:** bandas y umbrales quedan congelados. No se
+modificarán utilizando resultados de validación.
+
+**Siguiente paso:** ejecutar una única evaluación temporal continua
+de S3-B y calcular exclusivamente el segmento de validación
+2025-06-25 a 2025-12-18, con ancla 2025-06-24.
+
+**Limitación metodológica:** la validación es retrospectiva y no
+constituye un holdout completamente virgen, dado que existió
+conocimiento previo de resultados exploratorios.
+
+**Artefactos:**
+- research_v2/results/development/s3_adaptive_band_comparison.csv
+- research_v2/results/development/s3_regime_strategy_metrics.csv
+- research_v2/results/development/strategy_metrics.csv
+
+
+## D-016 — Resultado de validación temporal retrospectiva de S3-B
+
+**Estado:** OK — evaluación completada; S3-B supera las referencias
+comparadas en error anual durante el periodo de validación.
+
+**Fecha:** 2026-12-12.
+
+**Decisión:** conservar S3-B (Adaptive Band 100/50/0) como candidato
+principal de investigación. D-014 permanece como alternativa
+comparativa y Baseline BS como referencia oficial.
+
+**Periodo evaluado:**
+- Desarrollo: 2024-01-02 a 2025-06-24.
+- Validación retrospectiva: 2025-06-25 a 2025-12-18.
+- Ancla de validación: 2025-06-24.
+- 124 observaciones EOD y 124 cambios diarios en validación.
+- Una única trayectoria continua de 496 sesiones; no se reiniciaron
+  cartera, caja, posición SPX ni historial en la frontera temporal.
+
+**Parámetros evaluados, congelados mediante D-015:**
+- Volatilidad realizada: desviación estándar muestral de 20
+  rendimientos logarítmicos, anualizada con raíz de 252 y retrasada
+  una sesión.
+- Umbral inferior: 0.11175192.
+- Umbral superior: 0.14328935.
+- Banda baja: 100 contratos SPX.
+- Banda media: 50 contratos SPX.
+- Banda alta: 0 contratos SPX.
+
+**Resultados de validación S3-B:**
+- Error anual: 303668.757281.
+- Desviación diaria: 18543.567917.
+- P&L final del tramo: 35250.331761.
+- Max Drawdown: -119596.061899.
+- Costes: 4575.571714.
+- Turnover: 18302286.855495.
+- Error anual del Baseline BS: 334301.322055.
+- Mejora del error frente al baseline: 9.163160%.
+- M oficial: 0.916316.
+
+**Comparación:** S3-B presenta menor error anual que:
+- Baseline BS: mejora del 9.16%.
+- S1 sin banda: mejora aproximada del 3.38%.
+- D-014 (S1 + banda 50): mejora aproximada del 3.93%.
+
+Frente a D-014 también presenta menor desviación diaria,
+mayor P&L final, drawdown menos profundo y menores costes
+y turnover en este periodo.
+
+Estos resultados no demuestran superioridad universal ni
+garantizan comportamiento futuro. La selección de parámetros
+no se ha revisado ni optimizado con datos de validación.
+
+**Controles superados:**
+1. 496 sesiones completas y cronológicas.
+2. Continuidad de la trayectoria entre desarrollo y validación.
+3. Ancla del 2025-06-24 y 124 cambios diarios verificados.
+4. Costes y turnover conciliados.
+5. Parámetros congelados respetados.
+6. Serie de validación rebasada a cero en el ancla mediante
+   las columnas `pnl_validacion_acumulado` y
+   `pnl_validacion_diario`.
+7. Resultados exploratorios anteriores excluidos de la selección
+   de parámetros de research_v2.
+
+**Limitación metodológica:** validación retrospectiva, no holdout
+completamente virgen, debido al conocimiento previo de resultados
+exploratorios. No se modifican los parámetros a partir de este
+resultado.
+
+**Artefactos:**
+- research_v2/results/validation/s3b_validation_metrics.csv
+- research_v2/results/daily_series/S3B_validation_path.csv
+- research_v2/reports/temporal_comparison.csv
+- research_v2/reports/regime_comparison.csv
+
+## D-017 — Resultado de validación temporal retrospectiva de S3-B
+
+**Fecha:** 2026-12-12
+**Estado:** VALIDACIÓN COMPLETADA — CANDIDATA PRINCIPAL CONSERVADA
+
+### 1. Protocolo
+
+Se ejecutó S3-B sobre el periodo de validación congelado:
+
+- Ancla: 2025-06-24.
+- Validación: 2025-06-25 a 2025-12-18.
+- Observaciones EOD: 124.
+- Cambios diarios: 124.
+- Ejecución continua desde el periodo de desarrollo, sin reiniciar posiciones,
+  caja, opciones activas ni estado de la estrategia.
+- Parámetros congelados en desarrollo:
+  - Umbral inferior: 0.11175192.
+  - Umbral superior: 0.14328935.
+  - Banda baja: 100.
+  - Banda media: 50.
+  - Banda alta: 0.
+- Señal de volatilidad realizada: desviación estándar muestral de 20
+  rendimientos logarítmicos diarios, anualizada con sqrt(252) y desplazada
+  una sesión para evitar look-ahead.
+
+La validación es retrospectiva, no un holdout completamente virgen,
+porque se habían observado resultados exploratorios anteriores.
+
+### 2. Resultados
+
+| Métrica | Baseline BS | S3-B |
+|---|---:|---:|
+| Error anual ($) | 334301.322055 | 303668.757281 |
+| Desviación diaria ($) | 20436.312302 | 18543.567917 |
+| P&L final ($) | 75061.476678 | 35250.331761 |
+| Max Drawdown ($) | -124616.155086 | -119596.061899 |
+| Costes ($) | 4864.009067 | 4575.571714 |
+| Turnover ($) | 19456036.266966 | 18302290.00 |
+| M | 0.000000 | 0.916316 |
+
+S3-B reduce el error anual un 9.16316% frente al baseline.
+También presenta menor desviación diaria, menor drawdown absoluto,
+menores costes y menor turnover. Su P&L final es inferior al baseline.
+
+### 3. Comparación con otras estrategias
+
+- S1 sin banda: error anual 314306.447100.
+- D-014, S1 con banda 50: error anual 316084.428258.
+- S2, Daily Band 100: error anual 325483.531034.
+- S3-B: error anual 303668.757281.
+
+S3-B obtiene el menor error anual entre los candidatos comparados
+en este periodo de validación.
+
+### 4. Integridad y conciliación
+
+- Una fila de métricas para S3-B.
+- 125 filas de trayectoria: ancla más 124 sesiones de validación.
+- Costes conciliados con el registro diario.
+- Turnover conciliado con el registro diario.
+- Ejecución continua confirmada.
+- La trayectoria exporta por separado:
+  - pnl_acum: acumulado desde el inicio de la ejecución.
+  - pnl_validacion_acumulado: acumulado respecto al ancla de validación.
+  - pnl_validacion_diario: variación diaria de validación.
+
+Para análisis y presentación del periodo de validación se utilizará
+pnl_validacion_acumulado, no pnl_acum.
+
+### 5. Decisión
+
+Se conserva S3-B como candidata principal de investigación y D-014
+como alternativa fija. No se reajustan umbrales ni bandas después de
+observar la validación.
+
+El resultado respalda la selección por el criterio primario de error
+de cobertura, pero no demuestra superioridad universal ni rentabilidad
+superior. La interpretación debe considerar conjuntamente error,
+costes, turnover, P&L y drawdown.
+
+Esta decisión no modifica el notebook oficial, el motor de evaluación,
+los datos originales ni la metodología oficial de cálculo de M.

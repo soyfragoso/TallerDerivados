@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Test and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Delta Hedging: datos y series derivadas no publicables
+practicaDerivados/practica/cuaderno_entrega/research_v2/results/daily_series/
+practicaDerivados/practica/cuaderno_entrega/research_v2/results/development/volatility_regime_signal.csv
+
+# Datos originales del ejercicio
+practicaDerivados/practica/datos/*.csv
