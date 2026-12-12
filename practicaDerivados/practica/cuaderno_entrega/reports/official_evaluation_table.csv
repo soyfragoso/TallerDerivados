@@ -1,0 +1,4 @@
+Estrategia,Error anual ($),Std diario ($),P&L final ($),Max Drawdown ($),Costes ($),M
+Sin cubrir,1680387,105854,2868248,-2067931,0,0.0
+"Baseline BS (diario, σ=18%)",404363,24265,-263297,-605555,37638,0.0
+Mi algoritmo,1680387,105854,2868248,-2067931,0,0.0
